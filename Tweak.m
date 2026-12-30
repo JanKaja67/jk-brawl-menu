@@ -1380,7 +1380,7 @@ typedef NS_ENUM(NSInteger, JKSettingType) {
                 [[JKStore shared] save];
                 if ([s.key isEqualToString:@"gui_scale"]) {
                     [JKStore shared].guiScale = val / 100.0;
-                    [JKStore shared].save;
+                    [[JKStore shared] save];
                     dispatch_async(dispatch_get_main_queue(), ^{
                         UIView *root = self;
                         while (root.superview) root = root.superview;
