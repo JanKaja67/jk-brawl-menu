@@ -434,6 +434,7 @@ typedef NS_ENUM(NSInteger, JKSettingType) {
 - (void)save;
 - (JKModule *)moduleWithKey:(NSString *)key;
 - (JKSetting *)settingInModule:(JKModule *)m key:(NSString *)key;
+- (JKSetting *)settingByKey:(NSString *)key;
 - (CGFloat)valFor:(NSString *)settingKey;
 - (BOOL)boolFor:(NSString *)settingKey;
 - (void)setLang:(NSString *)code;
