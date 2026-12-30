@@ -3,33 +3,24 @@ name: Build JK Menu
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install toolchain + iOS SDK
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld make git curl unzip
-          git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
-          curl -L -o /tmp/ldid https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64
-          chmod +x /tmp/ldid
-
       - name: Compile dylib
         run: |
-          SDK=$(ls -d /tmp/sdks/iPhoneOS*.sdk | sort -V | tail -n 1)
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           clang -target arm64-apple-ios14.0 -isysroot "$SDK" \
             -dynamiclib -fobjc-arc -O2 \
             -framework UIKit -framework Foundation -framework QuartzCore \
             -lobjc Tweak.m -o JKMenu.dylib
-          /tmp/ldid -S JKMenu.dylib || true
+          codesign -f -s - JKMenu.dylib
 
       - uses: actions/upload-artifact@v4
         with:
           name: JKMenu-dylib
           path: JKMenu.dylib
-        
