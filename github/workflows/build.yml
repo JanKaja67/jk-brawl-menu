@@ -1,1 +1,23 @@
+name: Build JK Menu
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile dylib
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -arch arm64 -dynamiclib -fobjc-arc -miphoneos-version-min=14.0 -isysroot "$SDK" -framework UIKit -framework QuartzCore -framework Foundation Tweak.m -o JKMenu.dylib
+          codesign -s - --force JKMenu.dylib || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JKMenu-dylib
+          path: JKMenu.dylib
