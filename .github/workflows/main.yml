@@ -7,15 +7,26 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install toolchain + iOS SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make git curl unzip
+          git clone --depth 1 https://github.com/theos/sdks.git /tmp/sdks
+          curl -L -o /tmp/ldid https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_linux_x86_64
+          chmod +x /tmp/ldid
+
       - name: Compile dylib
         run: |
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos clang -arch arm64 -dynamiclib -fobjc-arc -miphoneos-version-min=14.0 -isysroot "$SDK" -framework UIKit -framework QuartzCore -framework Foundation Tweak.m -o JKMenu.dylib
-          codesign -s - --force JKMenu.dylib || true
+          SDK=$(ls -d /tmp/sdks/iPhoneOS*.sdk | sort -V | tail -n 1)
+          clang -target arm64-apple-ios14.0 -isysroot "$SDK" \
+            -dynamiclib -fobjc-arc -O2 \
+            -framework UIKit -framework Foundation -framework QuartzCore \
+            -lobjc Tweak.m -o JKMenu.dylib
+          /tmp/ldid -S JKMenu.dylib || true
 
       - uses: actions/upload-artifact@v4
         with:
