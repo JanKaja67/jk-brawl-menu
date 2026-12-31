@@ -1446,7 +1446,16 @@ typedef NS_ENUM(NSInteger, JKSettingType) {
     }
     [self rebuild];
 }
-
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    if (!self.panel.hidden) {
+        CGPoint p = [self.panel convertPoint:point fromView:self];
+        if ([self.panel pointInside:p withEvent:event]) return [self.panel hitTest:p withEvent:event];
+        return nil;
+    }
+    CGPoint p = [self.reopenBtn convertPoint:point fromView:self];
+    if ([self.reopenBtn pointInside:p withEvent:event]) return [self.reopenBtn hitTest:p withEvent:event];
+    return nil;
+}
 @end
 
 #pragma mark - Overlay Window
@@ -1462,22 +1471,17 @@ static JKOverlayWindow *gWindow;
 static void jkSetupOverlay(void) {
     if (gWindow) return;
     dispatch_async(dispatch_get_main_queue(), ^{
-        UIWindow *sceneWin = nil;
+        UIWindowScene *ws = nil;
         for (UIScene *sc in UIApplication.sharedApplication.connectedScenes) {
             if (sc.activationState == UISceneActivationStateForegroundActive && [sc isKindOfClass:[UIWindowScene class]]) {
-                UIWindowScene *ws = (UIWindowScene *)sc;
-                for (UIWindow *w in ws.windows) {
-                    if (w.windowLevel == UIWindowLevelNormal) { sceneWin = w; break; }
-                }
-                if (sceneWin) break;
+                ws = (UIWindowScene *)sc;
+                break;
             }
         }
-        if (!sceneWin) {
-            sceneWin = UIApplication.sharedApplication.keyWindow;
-        }
-        if (!sceneWin) return;
+        if (!ws) return;
 
-        gWindow = [[JKOverlayWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+        gWindow = [[JKOverlayWindow alloc] initWithWindowScene:ws];
+        gWindow.frame = UIScreen.mainScreen.bounds;
         gWindow.windowLevel = UIWindowLevelAlert + 500;
         gWindow.backgroundColor = [UIColor clearColor];
         gWindow.hidden = NO;
@@ -1486,10 +1490,9 @@ static void jkSetupOverlay(void) {
         vc.view.backgroundColor = [UIColor clearColor];
         gWindow.rootViewController = vc;
 
-        gMenuView = [[JKMenuView alloc] initWithFrame:UIScreen.mainScreen.bounds];
+        gMenuView = [[JKMenuView alloc] initWithFrame:gWindow.bounds];
         gMenuView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [vc.view addSubview:gMenuView];
-        [gWindow makeKeyAndVisible];
 
         [[JKEngine shared] start];
     });
